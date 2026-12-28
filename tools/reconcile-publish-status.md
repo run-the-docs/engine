@@ -46,13 +46,15 @@ If `summary.to_post == 0`, stop after step 2 — nothing changed.
 
 ## Automated (GitHub Action) — the always-on path
 
-`.github/workflows/reconcile-publish-status.yml` runs the whole routine server-side on a
+`.github/workflows/reconcile-publish-status.yml` runs steps 1-3 server-side on a
 daily cron (`7 6 * * *`) + `workflow_dispatch`, so it no longer depends on an
 orchestrator session being live. It mirrors the steps above but does the D1 read/write
 over the Cloudflare **D1 REST `/query` endpoint** (via `tools/reconcile-d1.sh`) instead of
 the MCP. It no longer regenerates `videos/posted.json` in run-the-docs/website: that half
-borrowed review-e-bot's App key, which no run-the-docs repo holds any more. Run step 4 above
-by hand until it has its own small App, its key in a main-only environment.
+borrowed review-e-bot's App key, which no run-the-docs repo holds any more. Until it has its
+own small App, its key in a main-only environment, run step 4 by hand, on its own, after
+every Action run whose summary shows `to_post` above 0. (A full manual run would find
+nothing left scheduled and stop after step 2, so posted.json would never be refreshed.)
 
 **Activation — one operator/Ops-E step.** The workflow is **inert** until its only net-new
 secret exists; the guard step skips cleanly (a `::notice::`) until then:

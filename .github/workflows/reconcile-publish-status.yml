@@ -7,7 +7,8 @@ name: Reconcile publish status
 # The website half (re-derive run-the-docs/website videos/posted.json and land it by PR)
 # was removed: it borrowed review-e-bot's App key, which no run-the-docs repo holds any
 # more. Turning it back on needs its own small App, its key in a main-only environment.
-# Until then posted.json is refreshed by the manual routine in tools/reconcile-publish-status.md.
+# Until then, after a run whose summary shows to_post above 0, run step 4 of
+# tools/reconcile-publish-status.md by hand, on its own, to refresh posted.json.
 #
 # INERT until the RTD_SOCIAL_D1_TOKEN secret is provisioned (Cloudflare Account.D1.Edit,
 # via OpenTofu in dashecorp/infra). The orchestrator MCP routine in
