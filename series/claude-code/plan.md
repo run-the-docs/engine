@@ -26,7 +26,7 @@ The production rig is ready: the Mac Mini M4 (`user 'claude'`) has the full conf
 | **Background** | `#0a0a0a` near-black (engine default; ideal terminal aesthetic) |
 | **Code text** | `#90ee90` (engine green — unchanged) |
 | **Schedule slot** | Saturday 09:00 Europe/Oslo, 1 episode/week |
-| **Discord (approval)** | `#plan-review` (or the channel wired into `.github/workflows/request-review.yml`) |
+| **Discord (approval)** | `#plan-review` |
 | **Discord (series)** | `#claude-code` (new dedicated per-series channel) |
 
 **Accent rationale:** Like `#326CE5` IS Kubernetes blue and `#61dafb` IS React cyan, the accent is brand-anchored, not invented. `#da7756` is the verified Anthropic brand hex (the PROJECT CONTEXT's `#D97757` is visually indistinguishable but off-spec — lock `#da7756`). Terminal-green was rejected as the accent because the engine already uses green (`#90ee90`) for code text in every series; promoting it would collide with code syntax color and fail to differentiate this series. Result: a clay-on-black terminal look that reads instantly as "Claude Code."

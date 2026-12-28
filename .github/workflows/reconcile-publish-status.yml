@@ -2,9 +2,12 @@ name: Reconcile publish status
 
 # Server-side half of the cockpit publish-status reconciler (engine#40 Phase 5).
 # Daily: flips rtd-social D1 youtube postings scheduled -> posted as the drip publishes
-# (detected from the public channel RSS — auth-free check), then re-derives
-# run-the-docs/website videos/posted.json from current D1 state and lands it via a
-# squash-merged PR (website main is unprotected -> the merge fires the existing Pages deploy).
+# (detected from the public channel RSS — auth-free check).
+#
+# The website half (re-derive run-the-docs/website videos/posted.json and land it by PR)
+# was removed: it borrowed review-e-bot's App key, which no run-the-docs repo holds any
+# more. Turning it back on needs its own small App, its key in a main-only environment.
+# Until then posted.json is refreshed by the manual routine in tools/reconcile-publish-status.md.
 #
 # INERT until the RTD_SOCIAL_D1_TOKEN secret is provisioned (Cloudflare Account.D1.Edit,
 # via OpenTofu in dashecorp/infra). The orchestrator MCP routine in
@@ -20,7 +23,7 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
-  contents: read               # engine side is read-only; the website write uses the App token
+  contents: read               # read-only; this job writes nothing to GitHub
 
 jobs:
   reconcile:
@@ -73,63 +76,3 @@ jobs:
               "$(jq -nc --arg v "$vid" '[$v]')" >/dev/null
             echo "flipped ${vid} -> posted (${pub})"
           done
-
-      # The regenerate steps below run on EVERY non-inert run (not only when there are new
-      # transitions): posted.json is re-derived from current D1 state, so a prior run that
-      # flipped the D1 but whose website PR failed self-heals here. `git diff` no-ops when
-      # posted.json is already current, so a quiet day commits nothing.
-      - name: Mint review-e-bot token (least-privilege, website only)
-        id: app
-        if: steps.guard.outputs.skip == '0'
-        uses: actions/create-github-app-token@v1
-        with:
-          app-id: '3068795'
-          private-key: ${{ secrets.REVIEW_E_BOT_PEM }}
-          owner: run-the-docs
-          repositories: website
-          permission-contents: write          # push the posted.json commit
-          permission-pull-requests: write      # open + squash-merge the PR
-
-      - name: Checkout website (App token)
-        if: steps.guard.outputs.skip == '0'
-        uses: actions/checkout@v4
-        with:
-          repository: run-the-docs/website
-          token: ${{ steps.app.outputs.token }}
-          path: web
-
-      - name: Re-derive posted.json from D1 + PR-merge if changed
-        if: steps.guard.outputs.skip == '0'
-        env:
-          GH_TOKEN: ${{ steps.app.outputs.token }}
-          RTD_SOCIAL_D1_TOKEN: ${{ secrets.RTD_SOCIAL_D1_TOKEN }}
-        run: |
-          bash tools/reconcile-d1.sh query \
-            "SELECT v.episode, p.platform, p.status, p.url, p.posted_at, p.publish_at FROM videos v JOIN postings p ON p.video_id=v.id WHERE v.series='claude-code' AND p.platform IN ('youtube','tiktok','linkedin','x') AND p.status!='none' ORDER BY CAST(v.episode AS INTEGER), p.platform" \
-            > rows.json
-          python3 web/videos/build-posted.py rows.json > web/videos/posted.json
-          jq empty web/videos/posted.json     # fail loudly if build produced invalid JSON
-          cd web
-          if git diff --quiet -- videos/posted.json; then
-            echo "posted.json already current — nothing to commit"; exit 0
-          fi
-          BR="reconcile/posted-$(date -u +%Y%m%d-%H%M%S)"
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git switch -c "$BR"
-          git add videos/posted.json
-          git commit -m "chore(videos): reconcile publish-status (scheduled->posted)" \
-                     -m "Automated by run-the-docs/engine reconcile-publish-status.yml. Refs run-the-docs/engine#40 + run-the-docs/website#24."
-          git push -u origin "$BR"
-          # website main is unprotected -> honor 'never push to main' via a PR we squash-merge with the App token.
-          # (website/request-review.yml also fires on this PR and arms enablePullRequestAutoMerge — a harmless
-          #  no-op on unprotected main.) Retry to ride out the post-create 'mergeable_state: unknown' window.
-          gh pr create --repo run-the-docs/website --base main --head "$BR" \
-            --title "chore(videos): reconcile publish-status (scheduled->posted)" \
-            --body "Automated publish-status reconcile (run-the-docs/engine#40 Phase 5). Refs run-the-docs/website#24 (standing tracking issue)."
-          merged=0
-          for i in 1 2 3 4 5 6; do
-            if gh pr merge "$BR" --repo run-the-docs/website --squash --delete-branch; then merged=1; break; fi
-            echo "merge not ready, retry ${i}…"; sleep 5
-          done
-          [ "$merged" = 1 ] || { echo "::error::reconcile PR opened but did not merge after retries — needs a look"; exit 1; }
