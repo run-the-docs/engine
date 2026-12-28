@@ -26,7 +26,7 @@ The production rig is ready: the Mac Mini M4 (`user 'claude'`) has the full conf
 | **Background** | `#0a0a0a` near-black (engine default; ideal terminal aesthetic) |
 | **Code text** | `#90ee90` (engine green — unchanged) |
 | **Schedule slot** | Saturday 09:00 Europe/Oslo, 1 episode/week |
-| **Discord (approval)** | `#plan-review` (or the channel wired into `.github/workflows/request-review.yml`) |
+| **Discord (approval)** | `#plan-review` |
 | **Discord (series)** | `#claude-code` (new dedicated per-series channel) |
 
 **Accent rationale:** Like `#326CE5` IS Kubernetes blue and `#61dafb` IS React cyan, the accent is brand-anchored, not invented. `#da7756` is the verified Anthropic brand hex (the PROJECT CONTEXT's `#D97757` is visually indistinguishable but off-spec — lock `#da7756`). Terminal-green was rejected as the accent because the engine already uses green (`#90ee90`) for code text in every series; promoting it would collide with code syntax color and fail to differentiate this series. Result: a clay-on-black terminal look that reads instantly as "Claude Code."
@@ -247,4 +247,4 @@ cd ~ && rm -rf ~/runthedocs/scratch/cc-demo
 3. **Season scope — 54 episodes (S1) with Enterprise/cloud-provider pages deferred to a mini-season?** The verification pass surfaced ~85 uncovered pages; I mapped the developer-adoption core into 54 episodes and held enterprise/admin + cloud-provider variants (Bedrock/Vertex/Foundry/AWS) for a later focused season. Confirm this split, or fold enterprise into S1.
 4. **New repo name & visibility — `run-the-docs/claude-code`, PUBLIC?** Matches the four sibling example repos and lives in the public-by-design `run-the-docs` org (outside the private-repos rule). Confirm OK to create it public.
 5. **First 3 episodes to ship (recommended priority order):** (1) **Ep 1 — What Claude Code Actually Is** (`overview`), the channel-anchor explainer; (2) **Ep 2 — Your First Real Task** (`quickstart`), the natural follow-on that converts viewers to users; (3) **Ep 6 — Common Workflows: The Prompt Recipes** (`common-workflows`), the highest-utility evergreen recipe book. Confirm this trio (or reorder) as the first three Saturdays after approval.
-6. **Discord channels — create `#claude-code` for the series, and post `plan.md` to `#plan-review` for approval?** Per the HARD RULE the plan goes to the review channel first; published videos/build output go to `#claude-code` afterward. Confirm the exact approval channel name wired into `request-review.yml`.
+6. **Discord channels — create `#claude-code` for the series, and post `plan.md` to `#plan-review` for approval?** Per the HARD RULE the plan goes to the review channel first; published videos/build output go to `#claude-code` afterward. Confirm the exact approval channel name.

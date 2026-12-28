@@ -46,13 +46,15 @@ If `summary.to_post == 0`, stop after step 2 — nothing changed.
 
 ## Automated (GitHub Action) — the always-on path
 
-`.github/workflows/reconcile-publish-status.yml` runs the whole routine server-side on a
+`.github/workflows/reconcile-publish-status.yml` runs steps 1-3 server-side on a
 daily cron (`7 6 * * *`) + `workflow_dispatch`, so it no longer depends on an
 orchestrator session being live. It mirrors the steps above but does the D1 read/write
 over the Cloudflare **D1 REST `/query` endpoint** (via `tools/reconcile-d1.sh`) instead of
-the MCP, then regenerates `videos/posted.json` in run-the-docs/website via a squash-merged
-PR (website `main` is unprotected → the merge lands and the existing Pages deploy
-republishes it).
+the MCP. It no longer regenerates `videos/posted.json` in run-the-docs/website: that half
+borrowed review-e-bot's App key, which no run-the-docs repo holds any more. Until it has its
+own small App, its key in a main-only environment, run step 4 by hand, on its own, after
+every Action run whose summary shows `to_post` above 0. (A full manual run would find
+nothing left scheduled and stop after step 2, so posted.json would never be refreshed.)
 
 **Activation — one operator/Ops-E step.** The workflow is **inert** until its only net-new
 secret exists; the guard step skips cleanly (a `::notice::`) until then:
@@ -69,15 +71,12 @@ secret exists; the guard step skips cleanly (a `::notice::`) until then:
   NOT OpenTofu: `dashecorp/infra` has `github/` modules only for `dashecorp` + `stig-johnny`
   (no `github/run-the-docs` target), and the run-the-docs repos' existing secrets
   (e.g. website's `CLOUDFLARE_API_TOKEN`) are set manually, so a direct `gh secret set` is the
-  consistent path — it is not modifying an OpenTofu-managed resource. (`REVIEW_E_BOT_PEM`, the
-  org-level review-e-bot App key used for the website commit, is already inherited — no
-  provisioning.)
+  consistent path — it is not modifying an OpenTofu-managed resource.
 
 After it lands, smoke-test via **Actions → Reconcile publish status → Run workflow**.
 
 **Safety baked in:** the D1 token is read from the env only and never echoed (no `set -x`
-in `reconcile-d1.sh`); UPDATEs are parameterized (`?` + jq-built params); the posted.json
-change goes via a PR (never a direct push to main); `concurrency` serializes overlapping
+in `reconcile-d1.sh`); UPDATEs are parameterized (`?` + jq-built params); `concurrency` serializes overlapping
 runs; UPDATEs are idempotent (`WHERE status='scheduled'` is a no-op once posted).
 
 ## Cadence
