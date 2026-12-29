@@ -1,10 +1,13 @@
 import os, json, sys, re, numpy as np, soundfile as sf, torch, librosa
+import importlib.util, types
+# perth (Chatterbox's watermark) finds its model through pkg_resources, which setuptools 82 no longer has. Without this,
+# perth sets its watermark class to None and Chatterbox stops with "'NoneType' object is not callable". The watermark
+# stays on.
+if importlib.util.find_spec("pkg_resources") is None:
+    _pr = types.ModuleType("pkg_resources")
+    _pr.resource_filename = lambda pkg, name: os.path.join(os.path.dirname(sys.modules[pkg].__file__), name)
+    sys.modules["pkg_resources"] = _pr
 from chatterbox.mtl_tts import ChatterboxMultilingualTTS
-import perth
-class _NoWM:
-    def apply_watermark(self, wav, sample_rate=None, **k): return wav
-    def get_watermark(self, *a, **k): return None
-perth.PerthImplicitWatermarker = lambda *a, **k: _NoWM()
 
 DEMO=os.path.expanduser("~/runthedocs/series/claude-code/demo"); REC=os.path.join(DEMO,"rec")
 EPFILE=sys.argv[1] if len(sys.argv)>1 else os.path.join(DEMO,"ep2.lines.json")
